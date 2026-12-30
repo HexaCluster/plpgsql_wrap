@@ -17,7 +17,7 @@ EXTENSION  = plpgsql_wrap
 DATA       = $(wildcard updates/*--*.sql) $(wildcard sql/*.sql)
 DOCS       = README.md
 
-TESTS      =  01_basic 02_unwrap 03_replace 04_dump_restore 05_call_handler 06_security 07_upgrade
+TESTS      =  01_basic 02_unwrap 03_replace 04_dump_restore 05_call_handler 06_security 08_inline 07_upgrade
 REGRESS      = $(patsubst test/sql/%.sql,%,$(TESTS))
 REGRESS_OPTS = --inputdir=test
 

@@ -37,6 +37,15 @@ Version 1.1 fixes two security issues of the 1.0 SQL objects (see
 ALTER EXTENSION plpgsql_wrap UPDATE TO '1.1';
 ```
 
+### Upgrading from 1.1
+
+Version 1.2 adds the support of `DO` blocks.  After installing the new
+library, in each database:
+
+```sql
+ALTER EXTENSION plpgsql_wrap UPDATE TO '1.2';
+```
+
 ---
 ## Creating a wrapped function
 
@@ -68,6 +77,13 @@ SELECT substring(prosrc, 1, 50)||'...' AS wrapped_code
 (1 line)
 ```
 This is also what will appears in the `pg_dump` output.
+
+`DO` blocks are supported too, with plain source or a pre-wrapped blob.  The
+plain source of a `DO` block is executed as is, it is not stored:
+
+```sql
+DO LANGUAGE plpgsql_wrap $$ BEGIN RAISE NOTICE 'hello'; END $$;
+```
 
 ---
 
@@ -278,7 +294,8 @@ not against somebody controlling the server:
 
 ### Privileges
 
-* The language is untrusted: only superusers can create wrapped functions.
+* The language is untrusted: only superusers can create wrapped functions
+  and run `DO` blocks.
 * `plpgsql_wrap.validator(oid)` is not executable by PUBLIC, and checks
   that the target is a `plpgsql_wrap` function the caller may execute.
   In 1.0 any user with `USAGE` on the `plpgsql_wrap` schema could call it
