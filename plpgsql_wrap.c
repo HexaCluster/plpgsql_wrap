@@ -837,6 +837,18 @@ pgwrap_validator(PG_FUNCTION_ARGS)
  *
  * We locate plpgsql's inline handler via pg_language.laninline.
  * ==================================================================== */
+
+/*
+ * plpgsql reports a compilation error of a DO block with its full source as
+ * the internal query.  Remove it when that source was decrypted.
+ */
+static void
+hide_source_callback(void *arg)
+{
+    internalerrquery(NULL);
+    internalerrposition(0);
+}
+
 PG_FUNCTION_INFO_V1(pgwrap_inline_handler);
 Datum
 pgwrap_inline_handler(PG_FUNCTION_ARGS)
@@ -850,6 +862,7 @@ pgwrap_inline_handler(PG_FUNCTION_ARGS)
     LOCAL_FCINFO(inner_fcinfo, 1);
     char            *source;
     bool             source_is_palloc = false;
+    ErrorContextCallback errcallback;
 
     Assert(IsA(codeblock, InlineCodeBlock));
 
@@ -895,10 +908,19 @@ pgwrap_inline_handler(PG_FUNCTION_ARGS)
     inner_fcinfo->args[0].value  = PointerGetDatum(&inner_block);
     inner_fcinfo->args[0].isnull = false;
 
+    if (source_is_palloc)
+    {
+        errcallback.callback = hide_source_callback;
+        errcallback.arg      = NULL;
+        errcallback.previous = error_context_stack;
+        error_context_stack  = &errcallback;
+    }
+
     (void) FunctionCallInvoke(inner_fcinfo);
 
     if (source_is_palloc)
     {
+        error_context_stack = errcallback.previous;
         explicit_bzero(source, strlen(source));
         pfree(source);
     }

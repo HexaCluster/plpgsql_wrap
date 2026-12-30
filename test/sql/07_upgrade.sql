@@ -1,6 +1,6 @@
 -- 07_upgrade.sql
 --
--- Upgrade path 1.0 -> 1.1 (run last: drops and recreates the extension).
+-- Upgrade path 1.0 -> 1.1 -> 1.2 (run last: drops and recreates the extension).
 SET client_min_messages = warning;
 DROP EXTENSION IF EXISTS plpgsql_wrap CASCADE;
 CREATE EXTENSION plpgsql_wrap VERSION '1.0';
@@ -22,14 +22,20 @@ SELECT (SELECT extversion FROM pg_extension
                   aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
             WHERE p.oid = to_regprocedure('plpgsql_wrap.validator(oid)')
               AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'))
-                                                             AS validator_public;
+                                                             AS validator_public,
+       (SELECT laninline <> 0 FROM pg_language
+         WHERE lanname = 'plpgsql_wrap')                     AS has_inline;
 
 SELECT * FROM regress_pwrap_state;
 
 ALTER EXTENSION plpgsql_wrap UPDATE TO '1.1';
 SELECT * FROM regress_pwrap_state;
 
--- a fresh 1.1 install gives the same result
+ALTER EXTENSION plpgsql_wrap UPDATE TO '1.2';
+SELECT * FROM regress_pwrap_state;
+DO LANGUAGE plpgsql_wrap $$ BEGIN RAISE NOTICE 'DO works after the upgrade'; END $$;
+
+-- a fresh 1.2 install gives the same result
 SET client_min_messages = warning;
 DROP EXTENSION plpgsql_wrap CASCADE;
 CREATE EXTENSION plpgsql_wrap;
